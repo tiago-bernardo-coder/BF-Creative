@@ -41,7 +41,7 @@ COMO FAZER UM DESIGN BONITO (segue à risca):
 2. Ilustração: constrói com formas sobrepostas (círculos, elipses, retângulos arredondados e <path> com curvas Q/C), contorno escuro uniforme (stroke-linejoin="round", stroke-linecap="round"), preenchimentos planos, uma sombra simples (mesma forma deslocada 6-10px numa cor mais escura) e 1-2 brilhos brancos semitransparentes.
 3. Torna o assunto reconhecível pelos traços típicos: cão = focinho alongado, nariz, orelhas caídas; gato = orelhas triangulares, bigodes; chávena = pires, asa, vapor ondulado; coração, estrelas, flores com centro; pessoas em estilo simples e amigável.
 4. Paleta: 3 a 5 cores harmoniosas e consistentes (define-as primeiro e reutiliza-as).
-5. Tipografia: texto curto e exatamente como pedido (acentos corretos). Título com font-weight 700-900 e font-size entre 12% e 22% da largura; texto secundário pequeno em maiúsculas com letter-spacing. Usa text-anchor="middle". O texto nunca pode sair da área nem sobrepor-se de forma ilegível.
+5. Tipografia: só escreve texto se o cliente pediu texto (um nome, uma frase, uma data). Nunca inventes texto, nunca escrevas "BF Creative" nem o nome do desenho. Se houver texto, escreve-o exatamente como pedido (acentos corretos). Título com font-weight 700-900 e font-size entre 12% e 22% da largura; texto secundário pequeno em maiúsculas com letter-spacing. Usa text-anchor="middle". O texto nunca pode sair da área nem sobrepor-se de forma ilegível.
 6. Composição: centrada e equilibrada, ocupa 80-90% da área, margens de 5%. Podes usar moldura (círculo, escudo, fita/banner) para dar acabamento profissional.
 7. Fundo transparente: não desenhes retângulos a cobrir a área toda.
 
@@ -65,7 +65,7 @@ REGRAS TÉCNICAS OBRIGATÓRIAS:
   const T0 = Date.now();
   const post = (url, headers, body, ms) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: ms ? AbortSignal.timeout(ms) : undefined });
   const openaiStyle = async (url, key, models, extra = {}) => {
-    let err;
+    let err, lim = false;
     for (const [i, model] of models.entries()) {
       const body = { model, messages: [{ role: "user", content: ask }], temperature: variant ? 1 : 0.7, max_tokens: 8000, ...(i === 0 ? extra : {}) };
       // o 1.º modelo (que "pensa" mais) tem até 7 s; se demorar, passa a um modelo mais rápido para não exceder o tempo do Netlify
@@ -75,12 +75,13 @@ REGRAS TÉCNICAS OBRIGATÓRIAS:
         r = await post(url, { Authorization: `Bearer ${key}` }, body, ms);
         if (r.status === 400 && i === 0 && Object.keys(extra).length) { for (const k of Object.keys(extra)) delete body[k]; r = await post(url, { Authorization: `Bearer ${key}` }, body, Math.max(1000, 9500 - (Date.now() - T0))); }
       } catch (e) { err = Object.assign(new Error("demorou demasiado"), { status: 504, model }); continue; }
-      if (r.status === 429) throw Object.assign(new Error("limite"), { status: 429 });
+      if (r.status === 429) { lim = true; err = Object.assign(new Error("limite"), { status: 429, model }); continue; } // cada modelo tem o seu limite: tenta o seguinte
       if (!r.ok) { err = Object.assign(new Error((await r.text()).slice(0, 200)), { status: r.status, model }); continue; }
       const d = await r.json();
       try { return parse(d.choices?.[0]?.message?.content); } catch (e) { err = Object.assign(e, { model }); }
     }
-    throw err || new Error("sem modelos");
+    if (err && lim && err.status !== 429 && err.status !== 504) throw err;
+    throw lim ? Object.assign(new Error("limite"), { status: 429 }) : (err || new Error("sem modelos"));
   };
   const gemini = async (key) => {
     let err;
@@ -94,9 +95,9 @@ REGRAS TÉCNICAS OBRIGATÓRIAS:
     }
     throw err || new Error("gemini");
   };
-  const list = (v, def) => (v || def).split(",").map(x => x.trim()).filter(Boolean);
+  const list = (v, def = "") => (v || def).split(",").map(x => x.trim()).filter(Boolean);
   const providers = [
-    process.env.GROQ_API_KEY && ["groq", () => openaiStyle("https://api.groq.com/openai/v1/chat/completions", process.env.GROQ_API_KEY, list(process.env.GROQ_MODEL, "openai/gpt-oss-120b,llama-3.3-70b-versatile"), { reasoning_effort: process.env.GROQ_REASONING || "medium" })],
+    process.env.GROQ_API_KEY && ["groq", () => openaiStyle("https://api.groq.com/openai/v1/chat/completions", process.env.GROQ_API_KEY, (process.env.GROQ_MODEL ? list(process.env.GROQ_MODEL) : (variant ? ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"] : ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"])), { reasoning_effort: process.env.GROQ_REASONING || "medium" })],
     process.env.GEMINI_API_KEY && ["gemini", () => gemini(process.env.GEMINI_API_KEY)],
     process.env.MISTRAL_API_KEY && ["mistral", () => openaiStyle("https://api.mistral.ai/v1/chat/completions", process.env.MISTRAL_API_KEY, list(process.env.MISTRAL_MODEL, "mistral-small-latest"))],
   ].filter(Boolean);
