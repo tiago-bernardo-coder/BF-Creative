@@ -618,7 +618,17 @@ const READY=[...SAMPLES.map(x=>({title:x.title,svg:x.svg}))];
 let AI=null,aiReady=false;const NET=!(window.claude&&window.claude.use)&&/^https?:$/.test(location.protocol);if(NET){AI={net:true};aiReady=true}
 try{if(window.claude&&claude.use)claude.use('sample').then(s=>{AI=s;aiReady=true;document.dispatchEvent(new Event('ai'))}).catch(()=>{aiReady=true;document.dispatchEvent(new Event('ai'))});else aiReady=true}catch(e){aiReady=true}
 const STYLES=['Livre','Minimalista','Divertido','Vintage','Elegante','Desportivo','Floral'];
-const toJpeg=src=>new Promise(ok=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.9))}catch(e){ok(src)}};im.onerror=()=>ok(src);im.src=src});
+const toJpeg=src=>new Promise(ok=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas'),W=c.width=Math.round(im.width*k),H=c.height=Math.round(im.height*k),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+    /* recorta o fundo liso (ligado às bordas) para o design ficar "impresso" na peça */
+    const D=x.getImageData(0,0,W,H),p=D.data,pt=[[2,2],[W-3,2],[2,H-3],[W-3,H-3],[W>>1,2],[W>>1,H-3],[2,H>>1],[W-3,H>>1]];let r=0,g=0,b=0;pt.forEach(([u,v])=>{const i=(v*W+u)*4;r+=p[i];g+=p[i+1];b+=p[i+2]});r/=8;g/=8;b/=8;
+    const dist=i=>Math.max(Math.abs(p[i]-r),Math.abs(p[i+1]-g),Math.abs(p[i+2]-b)),T0=22,T1=70,seen=new Uint8Array(W*H),q=new Int32Array(W*H);let qh=0,qt=0;
+    const push=n=>{if(!seen[n]&&dist(n*4)<T1){seen[n]=1;q[qt++]=n}};for(let u=0;u<W;u++){push(u);push((H-1)*W+u)}for(let v=0;v<H;v++){push(v*W);push(v*W+W-1)}
+    while(qh<qt){const n=q[qh++],u=n%W,v=(n/W)|0,d=dist(n*4);p[n*4+3]=d<=T0?0:Math.round(255*(d-T0)/(T1-T0));if(u>0)push(n-1);if(u<W-1)push(n+1);if(v>0)push(n-W);if(v<H-1)push(n+W)}
+    x.putImageData(D,0,0);
+    /* corta as margens vazias para o design ocupar a zona de impressão */
+    let x0=W,y0=H,x1=-1,y1=-1;for(let v=0;v<H;v+=2)for(let u=0;u<W;u+=2)if(p[(v*W+u)*4+3]>40){if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}
+    let C=c;if(x1>x0&&y1>y0){const m=Math.round(Math.max(x1-x0,y1-y0)*.03),cw=Math.min(W,x1-x0+2*m+2),ch=Math.min(H,y1-y0+2*m+2);if(cw*ch<W*H*.92){C=document.createElement('canvas');C.width=cw;C.height=ch;C.getContext('2d').drawImage(c,Math.max(0,x0-m),Math.max(0,y0-m),cw,ch,0,0,cw,ch)}}
+    let out=C.toDataURL('image/webp',.9);if(!out.startsWith('data:image/webp'))out=C.toDataURL('image/png');ok(out)}catch(e){ok(src)}};im.onerror=()=>ok(src);im.src=src});
 const isRaster=d=>/^data:image\/(jpe?g|png|webp)/.test(d||'');
 const genDesign=async({p,color,prompt,style,signal,variant=0})=>{if(!AI)throw{code:'not_granted'};const{VW,VH}=box(p),dark=isDark(p,color),pr=PRINT[p.pr];
   const ask=`És um designer gráfico de uma loja portuguesa de produtos personalizados (BF Creative). Cria UM design vetorial para impressão no ${pr.n}.
@@ -645,7 +655,7 @@ const aiMsg=e=>e&&e.code==='rate_limited'?'A IA está muito ocupada neste moment
 /* ---------- foto + design ---------- */
 const photo=(p,s={},cls='')=>{s={color:p.colors[0],inside:p.inside?p.inside[0]:null,...s};
   const src=s.src||(s.cover?p.cover:p.img(s)),b=src==='img/m-caneleiras.jpg'?null:(PR[src]||PRINT[p.pr]);let d='';
-  if(s.design&&!s.cover&&b){const dark=isDark(p,s.color);d=`<img class="dz" alt="" src="${svgURL(s.design)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;${b.r?`transform:translate(-50%,-50%) rotate(${b.r}deg);`:''}mix-blend-mode:${dark?(isRaster(s.design)?'screen':'normal'):'multiply'}">`}
+  if(s.design&&!s.cover&&b){const dark=isDark(p,s.color);d=`<img class="dz" alt="" src="${svgURL(s.design)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;${b.r?`transform:translate(-50%,-50%) rotate(${b.r}deg);`:''}mix-blend-mode:${dark?'normal':'multiply'}">`}
   return `<div class="ph ${cls}"><img src="${src}" alt="${esc(p.name)}" loading="lazy">${d}${s.loading&&b?`<div class="gen" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100+8}%;height:${b.h*100+6}%"><span>${ICO.spark} A desenhar…</span></div>`:''}</div>`};
 
 /* ---------- carrinho ---------- */
@@ -916,7 +926,7 @@ const totals=()=>{const s=sub(),sh=D.ship==='correio'&&s<FREE?SHIP:0;return{s,sh
 const genNum=()=>'BF-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
 const sendOrder=async t=>{const n=genNum(),f=new FormData(),{t:tot}=totals();
   [['form-name','encomenda'],['numero',n],['nome',D.name],['email',D.email],['telemovel',D.phone],['entrega',D.ship==='correio'?`Correio — ${D.addr}, ${D.cp} ${D.city}`:'Entrega em mão'],['total',eur(tot)],['resumo',t],['notas',D.notes||'']].forEach(([k,v])=>f.append(k,v));
-  cart.slice(0,5).forEach((i,k)=>{if(!i.design)return;if(/^(img\/|https:)/.test(i.design))f.append('designs_prontos',`Peça ${k+1}: design pronto ${location.origin}/${i.design}`);else if(isRaster(i.design)){const[h,b64]=i.design.split(','),bin=atob(b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);f.append('design'+(k+1),new Blob([u],{type:h.slice(5,h.indexOf(';'))}),`${n}-peca${k+1}.jpg`)}else f.append('design'+(k+1),new Blob([i.design],{type:'image/svg+xml'}),`${n}-peca${k+1}.svg`)});
+  cart.slice(0,5).forEach((i,k)=>{if(!i.design)return;if(/^(img\/|https:)/.test(i.design))f.append('designs_prontos',`Peça ${k+1}: design pronto ${location.origin}/${i.design}`);else if(isRaster(i.design)){const[h,b64]=i.design.split(','),bin=atob(b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);f.append('design'+(k+1),new Blob([u],{type:h.slice(5,h.indexOf(';'))}),`${n}-peca${k+1}.${/webp/.test(h)?'webp':/png/.test(h)?'png':'jpg'}`)}else f.append('design'+(k+1),new Blob([i.design],{type:'image/svg+xml'}),`${n}-peca${k+1}.svg`)});
   const r=await fetch('/',{method:'POST',body:f});if(!r.ok)throw new Error('form');return n};
 const orderText=()=>{const{s,sh,t}=totals();
   return `NOVA ENCOMENDA — BF Creative\n\nNome: ${D.name}\nEmail: ${D.email}\nTelemóvel: ${D.phone}\nEntrega: ${D.ship==='correio'?`Correio — ${D.addr}, ${D.cp} ${D.city}`:'Entrega em mão (a combinar)'}\n\nPRODUTOS\n`+
