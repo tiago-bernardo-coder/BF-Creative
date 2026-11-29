@@ -1,0 +1,8 @@
+BF Creative — publicar com IA grátis
+Chaves grátis (cria pelo menos a do Groq):
+ - Groq (principal): https://console.groq.com/keys  -> variável GROQ_API_KEY
+ - Gemini (reserva): https://aistudio.google.com/apikey -> variável GEMINI_API_KEY
+ - Mistral (reserva): https://console.mistral.ai/api-keys -> variável MISTRAL_API_KEY
+No Netlify: Site configuration > Environment variables. Depois faz Deploy de novo.
+O site usa o Groq; se esgotar o limite do dia, passa para o Gemini e depois para o Mistral.
+Nunca coloques as chaves dentro do index.html.

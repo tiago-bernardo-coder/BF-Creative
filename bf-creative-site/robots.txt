@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bfcreative.netlify.app/sitemap.xml
