@@ -32,7 +32,7 @@ export default async (req) => {
   let brief = "", titulo = "Design";
   const GROQ = process.env.GROQ_API_KEY;
   if (GROQ) {
-    const ask = `You are the senior art director of a Portuguese personalised-gifts shop. Write ONE prompt (60-110 words, English) for the FLUX image model to create a professional, print-ready artwork for a ${area}.
+    const ask = `You are the senior art director of a Portuguese personalised-gifts shop. Write ONE prompt (60-110 words, English) for the FLUX image model to create a professional, print-ready standalone artwork (it will later be printed on a ${area}, but the image itself must show ONLY the artwork).
 Customer request (Portuguese): """${pedido}"""
 Art style: ${STYLES[style]}.
 ${variant ? "Make it a CLEARLY DIFFERENT concept from the obvious one (different composition, framing or art treatment)." : "Make the most appealing, direct interpretation of the request."}
@@ -41,6 +41,7 @@ Rules:
 - ${dark ? "Bright, light colours that pop on a dark garment." : "Saturated colours that look great printed on a white product."}
 - Only if the customer asked for text (a name, phrase or date), include it in double quotes EXACTLY as written (keep accents) and describe beautiful typography for it. Otherwise say "no text". Never add other words, logos or signatures.
 - No copyrighted characters, team crests or brand logos: describe an original alternative.
+- NEVER mention or depict the product (no mug, cup, bottle, shirt, phone case, label or packaging shape) and no coloured background panel behind the art.
 - End with: "isolated on a ${bg}, flat 2D artwork only, no product, no mockup, no frame, no border, no shadow on the background".
 Reply only with JSON: {"prompt":"...","titulo":"short title in European Portuguese"}`;
     for (const model of ["llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"]) {
@@ -55,7 +56,7 @@ Reply only with JSON: {"prompt":"...","titulo":"short title in European Portugue
       } catch {}
     }
   }
-  if (!brief) brief = `Professional print-ready artwork for a ${area}: ${pedido}. Style: ${STYLES[style]}. ${variant ? "Alternative creative composition." : ""} Bestseller quality, centered composition, isolated on a ${bg}, flat 2D artwork only, no product, no mockup, no frame, no border.`;
+  if (!brief) brief = `Professional print-ready standalone artwork: ${pedido}. Style: ${STYLES[style]}. ${variant ? "Alternative creative composition." : ""} Bestseller quality, centered composition, isolated on a ${bg}, flat 2D artwork only, no product, no mockup, no frame, no border.`;
 
   // 2) imagem (Cloudflare Workers AI) — tamanho próximo da proporção da zona de impressão
   const r64 = (x) => Math.max(512, Math.round(x / 64) * 64);
