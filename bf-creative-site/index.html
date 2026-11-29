@@ -480,6 +480,13 @@ header.nav .burger{display:none}
 @media(max-width:1000px){header.nav .menu{display:none}header.nav .burger{display:grid}header.nav .btn.ai{display:none}}
 @media(max-width:600px){header.nav .top{height:62px;gap:10px}header.nav .srch{display:none}header.nav .tools{margin-left:auto}}
 .cnav button:disabled{opacity:.35;cursor:default}
+
+/* correções contactos */
+.ct .ccard{grid-template-columns:46px minmax(0,1fr)!important}
+.ct .ccard .acts{grid-column:2;margin:0}
+.ct .ccard small{overflow-wrap:normal;word-break:normal}
+.ct .pill{background:#fff!important;color:#16171b!important;border:0}
+.ct .pill.g{background:#ffffff26!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -501,6 +508,8 @@ header.nav .burger{display:none}
 </div><div class="mnav" id="mnav"></div></header>
 
 <main id="app"></main>
+<form name="encomenda" data-netlify="true" netlify-honeypot="bot" enctype="multipart/form-data" hidden><input name="bot"><input name="numero"><input name="nome"><input name="email"><input name="telemovel"><input name="entrega"><input name="total"><textarea name="resumo"></textarea><textarea name="notas"></textarea><input type="file" name="design1"><input type="file" name="design2"><input type="file" name="design3"><input type="file" name="design4"><input type="file" name="design5"></form>
+<form name="contacto" data-netlify="true" netlify-honeypot="bot" hidden><input name="bot"><input name="assunto"><input name="nome"><input name="email"><input name="telemovel"><textarea name="mensagem"></textarea></form>
 
 <footer><div class="wrap">
  <div class="fg">
@@ -563,7 +572,7 @@ const P=[
 {id:'tshirt-kid',cat:'t-shirts',name:'T-shirt de criança',desc:'Algodão macio, dos 2 aos 14 anos.',price:12,pr:'tshirt',img:s=>s.color==='Branco'?'img/m-tshirt.jpg':`img/tshirt-${slug(s.color)}.jpg`,colors:['Branco','Azul','Rosa','Areia','Vermelho'],sizes:['2 anos','4 anos','6 anos','8 anos','10 anos','12 anos','14 anos'],info:['100% algodão','Tintas seguras para crianças','Lavar do avesso']},
 {id:'tshirt-grupo',cat:'t-shirts',name:'Pack de grupo',desc:'T-shirts iguais para despedidas, equipas e eventos (mín. 5).',price:12,pr:'tshirt',cover:'img/grupo.jpg',img:s=>s.color==='Branco'?'img/m-tshirt.jpg':`img/tshirt-${slug(s.color)}.jpg`,colors:['Branco','Preto','Rosa','Azul','Vermelho','Areia'],sizes:['Tamanhos variados'],gal:['img/m-tshirt-homem.jpg','img/m-tshirt-mulher.jpg'],min:5,per:true,info:['Preço por unidade','Tamanhos à escolha para cada pessoa','Envia-nos a lista de tamanhos depois']},
 {id:'capa',cat:'acessorios',name:'Capa de telemóvel',desc:'Capa rígida com o teu design. Diz-nos o modelo.',price:14,pr:'capa',img:()=>'img/m-capa-pedra.jpg',colors:['Branco'],gal:['img/m-capa.jpg'],model:true,info:['Policarbonato rígido com acabamento brilhante','Disponível para a maioria dos modelos','Indica o modelo exato']},
-{id:'caneleiras',cat:'acessorios',name:'Caneleiras personalizadas',desc:'O par, com o design, nome ou número do jogador.',price:20,pr:'caneleira',img:()=>'img/caneleiras.jpg',colors:['Branco'],info:['Vendidas aos pares','Tamanhos S, M e L','O design é aplicado nas duas']}];
+{id:'caneleiras',cat:'acessorios',name:'Caneleiras personalizadas',desc:'O par, com o design, nome ou número do jogador.',price:20,pr:'caneleira',img:()=>'img/m-caneleiras.jpg',colors:['Branco'],info:['Vendidas aos pares','Tamanhos S, M e L','O design é aplicado nas duas']}];
 P.forEach(p=>p.sizes&&(p.size0=p.sizes[Math.min(2,p.sizes.length-1)]));
 const byId=id=>P.find(p=>p.id===id),catOf=id=>CATS.find(c=>c.id===id);
 const isDark=(p,c)=>p.id==='caneca-magica'||DARKC.includes(c);
@@ -626,7 +635,7 @@ const aiMsg=e=>e&&e.code==='rate_limited'?'A IA está muito ocupada neste moment
 
 /* ---------- foto + design ---------- */
 const photo=(p,s={},cls='')=>{s={color:p.colors[0],inside:p.inside?p.inside[0]:null,...s};
-  const src=s.src||(s.cover?p.cover:p.img(s)),b=PR[src]||PRINT[p.pr];let d='';
+  const src=s.src||(s.cover?p.cover:p.img(s)),b=src==='img/m-caneleiras.jpg'?null:(PR[src]||PRINT[p.pr]);let d='';
   if(s.design&&!s.cover&&b){const dark=isDark(p,s.color);d=`<img class="dz" alt="" src="${svgURL(s.design)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;${b.r?`transform:translate(-50%,-50%) rotate(${b.r}deg);`:''}mix-blend-mode:${dark?'normal':'multiply'}">`}
   return `<div class="ph ${cls}"><img src="${src}" alt="${esc(p.name)}" loading="lazy">${d}${s.loading&&b?`<div class="gen" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100+8}%;height:${b.h*100+6}%"><span>${ICO.spark} A desenhar…</span></div>`:''}</div>`};
 
@@ -879,6 +888,10 @@ const mountContact=()=>{const ds=()=>{$('#subj').innerHTML=SUBJ.map(x=>`<button 
     bad.forEach(x=>$('#'+x[0]).classList.add('err'));if(bad.length){$('#'+bad[0][0]).focus();return}
     const t=`${subj.toUpperCase()}\n\nNome: ${v('kName')}\nEmail: ${v('kEmail')}${v('kPhone')?'\nTelemóvel: '+v('kPhone'):''}\n\n${v('kMsg')}`;
     const mail=`mailto:${EMAIL}?subject=${encodeURIComponent(subj+' — '+v('kName'))}&body=${encodeURIComponent(t)}`;
+    if(NET&&!$('#ctf').dataset.fb){const btn=$('#ctf .btn.pri');btn.disabled=true;btn.textContent='A enviar…';
+      fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'contacto',assunto:subj,nome:v('kName'),email:v('kEmail'),telemovel:v('kPhone'),mensagem:v('kMsg')}).toString()})
+      .then(r=>{if(!r.ok)throw 0;$('#ctf').innerHTML=`<div style="text-align:center;padding:30px 0"><div class="ok">${ICO.chk}</div><h3 style="font-size:24px">Mensagem enviada!</h3><p class="muted" style="margin-top:8px">Obrigado, ${esc(v('kName').split(' ')[0]||'')}. Respondemos para ${esc(v('kEmail'))} o mais depressa possível.</p></div>`})
+      .catch(()=>{$('#ctf').dataset.fb=1;btn.disabled=false;$('#ctf').requestSubmit()});return}
     $('#ctf').innerHTML=`<div style="text-align:center;padding:20px 0"><div class="ok">${ICO.chk}</div><h3 style="font-size:24px">Mensagem pronta</h3><p class="muted" style="margin-top:8px">Carrega em enviar para abrir o teu email com tudo preenchido, ou copia e manda-nos no Instagram.</p>
     <pre id="kSum"></pre><div class="cta" style="justify-content:center;margin:0"><a class="btn pri" href="${mail}">Enviar email</a><button type="button" class="btn sec" id="kCopy">Copiar</button></div></div>`;
     $('#kSum').textContent=t;$('#kCopy').onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Mensagem copiada')}catch(e){toast('Seleciona o texto para copiar')}}}};
@@ -886,6 +899,11 @@ const mountContact=()=>{const ds=()=>{$('#subj').innerHTML=SUBJ.map(x=>`<button 
 /* ---------- checkout ---------- */
 const D={ship:'correio'};
 const totals=()=>{const s=sub(),sh=D.ship==='correio'&&s<FREE?SHIP:0;return{s,sh,t:s+sh}};
+const genNum=()=>'BF-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const sendOrder=async t=>{const n=genNum(),f=new FormData(),{t:tot}=totals();
+  [['form-name','encomenda'],['numero',n],['nome',D.name],['email',D.email],['telemovel',D.phone],['entrega',D.ship==='correio'?`Correio — ${D.addr}, ${D.cp} ${D.city}`:'Entrega em mão'],['total',eur(tot)],['resumo',t],['notas',D.notes||'']].forEach(([k,v])=>f.append(k,v));
+  cart.slice(0,5).forEach((i,k)=>{if(i.design)f.append('design'+(k+1),new Blob([i.design],{type:'image/svg+xml'}),`${n}-peca${k+1}.svg`)});
+  const r=await fetch('/',{method:'POST',body:f});if(!r.ok)throw new Error('form');return n};
 const orderText=()=>{const{s,sh,t}=totals();
   return `NOVA ENCOMENDA — BF Creative\n\nNome: ${D.name}\nEmail: ${D.email}\nTelemóvel: ${D.phone}\nEntrega: ${D.ship==='correio'?`Correio — ${D.addr}, ${D.cp} ${D.city}`:'Entrega em mão (a combinar)'}\n\nPRODUTOS\n`+
   cart.map(i=>{const p=byId(i.id);return `• ${i.qty}× ${p.name} — ${eur(i.price*i.qty)}\n  ${what(i)}\n  ${desc(i)||'—'}`}).join('\n')+
@@ -913,6 +931,11 @@ const mountCheckout=()=>{const W=$('#coW');
     const need=[['name',D.name],['email',/.+@.+\..+/.test(D.email||'')],['phone',D.phone]].concat(D.ship==='correio'?[['addr',D.addr],['cp',D.cp],['city',D.city]]:[]);
     const bad=need.filter(x=>!x[1]);bad.forEach(x=>$('#'+ids[x[0]]).classList.add('err'));if(bad.length){$('#'+ids[bad[0][0]]).focus();return}
     const t=orderText(),mail=`mailto:${EMAIL}?subject=${encodeURIComponent('Encomenda BF Creative — '+D.name)}&body=${encodeURIComponent(t)}`;
+    if(NET&&!W.dataset.fb){const btn=$('#cf .btn.pri');btn.disabled=true;btn.textContent='A enviar a encomenda…';
+      sendOrder(t).then(n=>{W.style.display='block';W.innerHTML=`<div style="max-width:620px;margin:0 auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(24px,4vw,44px)"><div class="ok">${ICO.chk}</div>
+        <h2>Encomenda recebida!</h2><p style="margin-top:8px;font-weight:700">N.º ${esc(n)}</p><p class="muted" style="margin-top:10px">Obrigado, ${esc(D.name.split(' ')[0])}! Vamos responder para <strong style="color:var(--ink)">${esc(D.email)}</strong> com a prova final do design e os dados de pagamento (MB WAY, transferência ou Revolut). Só produzimos depois de aprovares.</p>
+        <div class="cta" style="justify-content:center"><a class="btn pri" href="#loja">Continuar a ver a loja</a><a class="btn sec" href="${IGURL}">Seguir no Instagram</a></div></div>`;
+        cart=[];save();drawCart();window.scrollTo(0,0)}).catch(()=>{W.dataset.fb=1;toast('Não foi possível enviar — usa o email ou o Instagram');$('#cf').requestSubmit()});return}
     W.style.display='block';
     W.innerHTML=`<div style="max-width:660px;margin:0 auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(24px,4vw,44px)"><div class="ok">${ICO.chk}</div>
     <h2>Falta só um passo, ${esc(D.name.split(' ')[0])}!</h2><p class="muted" style="margin-top:10px">Envia-nos este resumo por email para <strong style="color:var(--ink)">${EMAIL}</strong> ou por mensagem para <strong style="color:var(--ink)">@bf_creative</strong> no Instagram. Respondemos com a prova final do design e os dados para pagamento.</p>
